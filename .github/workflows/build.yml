@@ -18,12 +18,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: maven
 
-      - name: Build plugin
-        run: mvn -B package --file pom.xml
+      - name: Build (retries if Maven Central is busy)
+        run: |
+          for i in 1 2 3; do
+            mvn -B package && exit 0
+            echo "Build failed (try $i), waiting 20s..."
+            sleep 20
+          done
+          exit 1
 
-      - name: Upload jar
+      - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
           name: AzuraDungeons
-          path: target/AzuraDungeons-*.jar
+          path: target/*.jar
